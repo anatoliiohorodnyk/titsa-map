@@ -1,4 +1,5 @@
 node_modules/
+deploy.log
 .wrangler/
 .dev.vars
 site/data/

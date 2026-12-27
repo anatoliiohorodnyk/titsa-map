@@ -7,7 +7,7 @@ const color = l => getComputedStyle(document.documentElement).getPropertyValue('
 const hhmm = m => { const t = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
-let data, api = null, routes, dir = store.get('dir', 'out'), stops = store.get('stops', {}), state = null, at = 0;
+let data, routes, dir = store.get('dir', 'out'), stops = store.get('stops', {}), state = null, at = 0;
 const tracker = new Tracker();
 let day = null, trips = [], skew = 0, lastOk = 0, lastTry = 0, polling = false, problem = null;
 const map = L.map('map', { zoomControl: false, zoomSnap: .25 });
@@ -127,13 +127,12 @@ function clock() {
 function refresh() {
   const now = clock();
   state = view({ data, trips, tracker, dir, ...sel(), now }); at = Date.now();
-  $('#foot').textContent = !api ? 'Живі дані ще не під’єднані. Показую розклад.'
-    : problem ? problem + ' Показую розклад і останній прогноз.'
+  $('#foot').textContent = problem ? problem + ' Показую розклад і останній прогноз.'
     : !lastOk ? 'Шукаю автобуси…' : 'Позиції обчислені з хвилин до зупинок TITSA, це не GPS.';
   drawList(); drawBuses();
 }
 async function poll(force) {
-  if (!api || polling || document.hidden || (!force && Date.now() - lastTry < POLL_MS)) return;
+  if (polling || document.hidden || (!force && Date.now() - lastTry < POLL_MS)) return;
   polling = true; lastTry = Date.now();
   try {
     const now0 = clock(), want = new Set([sel().board]), pats = [];
@@ -142,7 +141,7 @@ async function poll(force) {
       pats.push({ line, d, p });
       for (const id of sampleStops(p, d === dir ? DIRS[d].sampleEvery : 6)) want.add(id);   // зустрічний напрямок рідше
     }
-    const r = await fetch(`${api}/eta?stops=${[...want].slice(0, MAX_STOPS)}`, { signal: AbortSignal.timeout(30000) }), j = await r.json();
+    const r = await fetch(`eta?stops=${[...want].slice(0, MAX_STOPS)}`, { signal: AbortSignal.timeout(30000) }), j = await r.json();
     if (!r.ok) { problem = 'TITSA зараз не віддає живих даних.'; return; }
     skew = Math.abs(j.now - Date.now()) > 20000 ? j.now - Date.now() : 0;   // годинник телефона може бути неточним
     const now = clock();
@@ -163,8 +162,8 @@ function drawDirs() {
 }
 async function start() {
   try {
-    const [g, a] = await Promise.all(['data/gtfs.json', 'data/api.json'].map(async f => { const r = await fetch(f); if (!r.ok) throw new Error(f); return r.json(); }));
-    data = g; api = a.url;
+    const r = await fetch('data/gtfs.json'); if (!r.ok) throw new Error('HTTP ' + r.status);
+    data = await r.json();
   } catch { $('#foot').textContent = 'Не вдалося завантажити розклад. Пробую ще раз…'; return setTimeout(start, 5000); }
   if (!Object.hasOwn(DIRS, dir)) dir = 'out';
   clock(); drawDirs(); drawTrip(); drawRoute(); refresh(); fit(); await poll(true);

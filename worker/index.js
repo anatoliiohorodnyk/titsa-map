@@ -12,11 +12,9 @@ function parse(body) {
 
 // getMany(urls) → [{status, body} | {error}]: у Workers це власний HTTPS-клієнт, локально звичайний fetch.
 export const makeWorker = getMany => ({
-  async fetch(req, env = {}) {
-    const url = new URL(req.url), origin = req.headers.get('origin');
-    const allowed = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
-    const headers = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', vary: 'Origin' };
-    if (origin && allowed.includes(origin)) headers['access-control-allow-origin'] = origin;
+  async fetch(req) {
+    const url = new URL(req.url);
+    const headers = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
     const json = (status, o) => new Response(JSON.stringify(o), { status, headers });
     if (req.method !== 'GET') return json(405, { error: 'GET only' });
     if (url.pathname !== '/eta') return json(404, { error: 'not found' });

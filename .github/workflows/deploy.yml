@@ -11,7 +11,7 @@ concurrency:
   group: deploy
   cancel-in-progress: false
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -22,45 +22,18 @@ jobs:
           node-version: 22
       - run: npm ci --ignore-scripts
       - run: node --test
-      - name: Worker на Cloudflare
-        id: worker
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_TOKEN }}
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::warning::Немає секрету CLOUDFLARE_API_TOKEN: сторінка покаже лише розклад"
-            exit 0
-          fi
-          set -o pipefail
-          npx --yes wrangler@4.177.0 deploy | tee deploy.log
-          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)
-          test -n "$url"
-          echo "url=$url" >> "$GITHUB_OUTPUT"
-      - name: Чи пускає TITSA запити з Cloudflare
-        if: steps.worker.outputs.url
-        env:
-          URL: ${{ steps.worker.outputs.url }}
-        run: |
-          curl -sS --retry 5 --retry-all-errors --retry-delay 5 -m 30 -w '\nHTTP %{http_code}\n' "$URL/eta?stops=7228,7142,7240,7455,7252,7168" \
-            || echo "::warning::Worker не відповів"
       - name: Розклад
-        env:
-          API_URL: ${{ steps.worker.outputs.url }}
         run: |
           scripts/titsa-ca.sh "$RUNNER_TEMP/titsa-ca.pem"
           NODE_EXTRA_CA_CERTS="$RUNNER_TEMP/titsa-ca.pem" node scripts/build-data.mjs
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: site
-  pages:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.d.outputs.page_url }}
-    steps:
-      - id: d
-        uses: actions/deploy-pages@v5
+      - name: Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_TOKEN }}
+        run: |
+          set -o pipefail
+          npx --yes wrangler@4.177.0 deploy | tee deploy.log
+          echo "URL=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)" >> "$GITHUB_ENV"
+      - name: Перевірка живих даних
+        run: |
+          curl -sS --retry 3 --retry-all-errors --retry-delay 5 -m 30 -w '\nHTTP %{http_code}\n' "$URL/eta?stops=7228,7142,7240" \
+            || echo "::warning::Живі дані не відповіли"

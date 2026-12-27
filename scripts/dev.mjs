@@ -1,4 +1,4 @@
-// Локальний запуск: сторінка і Worker на одній адресі. Спершу: API_URL=http://localhost:8080 npm run data
+// Локальний запуск: сторінка і Worker на одній адресі. Спершу: npm run data
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { makeWorker } from '../worker/index.js';
