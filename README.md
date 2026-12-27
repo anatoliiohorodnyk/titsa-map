@@ -7,7 +7,7 @@
 TITSA не публікує координат автобусів. Її сайт показує лише, за скільки хвилин автобус буде на зупинці. Сторінка бере ці хвилини для частини зупинок, порівнює з розкладом і обчислює, де автобус зараз. Точність: приблизно до перегону між зупинками.
 
 - `site/`: сторінка для GitHub Pages. Усі обчислення в `tracker.js`, у браузері.
-- `worker/`: Cloudflare Worker, бо TITSA не приймає запитів з інших сайтів. Кешує відповіді на 30 с.
+- `worker/`: Cloudflare Worker, бо TITSA не приймає запитів з інших сайтів. Кешує відповіді на 30 с. Сервер TITSA не завжди надсилає повний ланцюжок сертифікатів, тому HTTPS тут через `@reclaimprotocol/tls`, з повною перевіркою сертифіката.
 - `scripts/`: збирає розклад із GTFS TITSA. GitHub Actions робить це щодня.
 
 Зниклий автобус ще 10 хв їде за прогнозом (напівпрозорий), далі показується за розкладом (пунктир).
@@ -15,13 +15,14 @@ TITSA не публікує координат автобусів. Її сайт
 ## Деплой
 
 1. Settings → Pages → Source: **GitHub Actions**.
-2. Settings → Secrets and variables → Actions → секрет `CLOUDFLARE_API_TOKEN` із дозволами *Workers Scripts: Edit* та *Account Settings: Read*.
+2. Settings → Secrets and variables → Actions → секрет `CLOUDFLARE_API_TOKEN` (або `CF_TOKEN`) із дозволами *Workers Scripts: Edit* та *Account Settings: Read*.
 3. У Cloudflare один раз відкрити Workers & Pages, щоб з'явився піддомен `workers.dev`.
 
 Далі кожен push у `master` деплоїть усе сам. Без секрету працює лише розклад. У форку змініть `ALLOWED_ORIGINS` у `wrangler.toml`.
 
 ## Локально
 
+    npm ci
     API_URL=http://localhost:8080 npm run data
     npm run dev
     npm test

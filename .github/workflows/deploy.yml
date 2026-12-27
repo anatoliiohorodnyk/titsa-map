@@ -20,6 +20,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      - run: npm ci --ignore-scripts
       - run: node --test
       - name: Worker на Cloudflare
         id: worker
@@ -40,7 +41,7 @@ jobs:
         env:
           URL: ${{ steps.worker.outputs.url }}
         run: |
-          curl -sS --retry 5 --retry-all-errors --retry-delay 5 -m 30 -w '\nHTTP %{http_code}\n' "$URL/eta?stops=7228,7142" \
+          curl -sS --retry 5 --retry-all-errors --retry-delay 5 -m 30 -w '\nHTTP %{http_code}\n' "$URL/eta?stops=7228,7142,7240,7455,7252,7168" \
             || echo "::warning::Worker не відповів"
       - name: Розклад
         env:

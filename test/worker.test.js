@@ -1,5 +1,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import worker from '../worker/index.js';
+import { makeWorker } from '../worker/index.js';
+import { viaFetch } from '../worker/via-fetch.js';
+const worker = makeWorker(viaFetch);
 const get = (q, h = {}) => worker.fetch(new Request('https://w/eta?stops=' + q, { headers: h }), { ALLOWED_ORIGINS: 'https://ok.example' });
 const reply = o => async () => new Response(JSON.stringify(o));
 test('фільтрує лінії, кешує, дозволяє лише свою сторінку', async t => {

@@ -1,7 +1,9 @@
 // Локальний запуск: сторінка і Worker на одній адресі. Спершу: API_URL=http://localhost:8080 npm run data
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
-import worker from '../worker/index.js';
+import { makeWorker } from '../worker/index.js';
+import { viaFetch } from '../worker/via-fetch.js';
+const worker = makeWorker(viaFetch);
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', svg: 'image/svg+xml', webmanifest: 'application/manifest+json' };
 const FILE = /^\/([a-z]+\/)?[a-z.-]+\.(html|js|css|json|svg|webmanifest)$/;
 const port = +(process.env.PORT || 8080);
