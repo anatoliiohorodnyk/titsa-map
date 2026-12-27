@@ -24,7 +24,7 @@ jobs:
       - name: Worker на Cloudflare
         id: worker
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_TOKEN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
             echo "::warning::Немає секрету CLOUDFLARE_API_TOKEN: сторінка покаже лише розклад"
@@ -45,7 +45,9 @@ jobs:
       - name: Розклад
         env:
           API_URL: ${{ steps.worker.outputs.url }}
-        run: node scripts/build-data.mjs
+        run: |
+          scripts/titsa-ca.sh "$RUNNER_TEMP/titsa-ca.pem"
+          NODE_EXTRA_CA_CERTS="$RUNNER_TEMP/titsa-ca.pem" node scripts/build-data.mjs
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
